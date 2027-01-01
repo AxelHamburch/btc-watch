@@ -28,6 +28,9 @@ public class LogicTest {
 
         check("btc", "1,00005000 BTC", Logic.btc(100_005_000L));
         check("blockstream", Logic.BLOCKSTREAM, Logic.normalizeServer(Logic.BLOCKSTREAM));
+        check("explorer", "https://blockstream.info/address/abc", Logic.explorerUrl(Logic.BLOCKSTREAM, "abc"));
+        check("explorer lan", "http://192.168.1.10:3006/address/abc",
+                Logic.explorerUrl("http://192.168.1.10:3006/api", "abc"));
         check("https", "https://mempool.space/api", Logic.normalizeServer("https://mempool.space/api/"));
         check("lan", "http://192.168.1.10:3006/api", Logic.normalizeServer("http://192.168.1.10:3006/api"));
         check("public http", null, Logic.normalizeServer("http://example.com/api"));

@@ -2,9 +2,13 @@ package app.btcwatch;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateFormat;
@@ -35,6 +39,14 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         LinearLayout root = column(12);
         root.setFitsSystemWindows(true);
+
+        TextView title = new TextView(this);
+        title.setText("btc-watch");
+        title.setTextSize(26);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(getColor(R.color.orange));
+        title.setPadding(dp(4), dp(4), 0, dp(8));
+        root.addView(title);
 
         LinearLayout bar = new LinearLayout(this);
         bar.addView(button("Hinzufügen", v -> addDialog()), weight());
@@ -146,6 +158,14 @@ public class MainActivity extends Activity {
             getSystemService(ClipboardManager.class)
                     .setPrimaryClip(ClipData.newPlainText("Adresse", e.address));
             Toast.makeText(this, "Kopiert", Toast.LENGTH_SHORT).show();
+        }));
+        box.addView(button("Öffnen in Explorer", v -> {
+            Uri page = Uri.parse(Logic.explorerUrl(Store.server(this), e.address));
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, page));
+            } catch (ActivityNotFoundException ex) {
+                Toast.makeText(this, "Kein Browser gefunden", Toast.LENGTH_SHORT).show();
+            }
         }));
         new AlertDialog.Builder(this).setView(box)
                 .setPositiveButton("Speichern", (d, w) -> {

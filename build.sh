@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 BT="$ANDROID_HOME/build-tools/35.0.0"
 JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 KEYSTORE="${KEYSTORE:-signing.keystore}"
-KEYSTORE_PASS="${KEYSTORE_PASS:-android}"
+export KEYSTORE_PASS="${KEYSTORE_PASS:-android}"
 
 rm -rf build
 mkdir -p build/gen build/classes build/dex build/test
@@ -25,8 +25,8 @@ jar uf build/unsigned.apk -C build/dex classes.dex
 
 # Android only installs updates that are signed with the same key: keep it.
 if [ ! -f "$KEYSTORE" ]; then
-    keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" \
+    keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASS \
         -alias key -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=BTC Watch"
 fi
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" --out btcwatch.apk build/aligned.apk
+"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out btcwatch.apk build/aligned.apk
 echo "Done: btcwatch.apk"

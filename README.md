@@ -4,6 +4,7 @@ Schlanke Android-App, die den Stand einzelner Bitcoin-Adressen anzeigt. Nur Beob
 
 - Adressen mit Bezeichnung hinterlegen, jede mit eigenem Guthaben (inklusive unbestätigter Beträge)
 - Abfrage einmal beim Start und über den Button „Aktualisieren“
+- Adresse antippen: kopieren, umbenennen, löschen oder im Explorer des gewählten Servers öffnen
 - Server: Blockstream (Standard), mempool.space oder eine eigene Esplora-API
 - Keine Fremdbibliotheken, keine Google-Dienste, einzige Berechtigung: Internet
 
@@ -11,7 +12,9 @@ Der gewählte Server sieht die abgefragten Adressen und deine IP-Adresse.
 
 ## APK bauen
 
-Auf GitHub: Nach jedem Push baut der Workflow „Build APK“ die Datei. Sie liegt beim Lauf unter „Artifacts“.
+Auf GitHub: Jeder Push startet den Workflow „Build APK“. Mit eingerichtetem Signaturschlüssel legt er für
+jede neue Version (`versionCode` und `versionName` in `AndroidManifest.xml` erhöhen) die APK unter
+„Releases“ ab. Ohne Schlüssel liegt sie nur beim Lauf unter „Artifacts“.
 
 Lokal (JDK 17 und Android-SDK mit `platforms;android-35`, `build-tools;35.0.0`):
 
@@ -19,9 +22,17 @@ Lokal (JDK 17 und Android-SDK mit `platforms;android-35`, `build-tools;35.0.0`):
 
 ## Signaturschlüssel
 
-Ohne `signing.keystore` erzeugt `build.sh` einen neuen Schlüssel. Auf GitHub ist das bei jedem Lauf so:
-Eine neue APK lässt sich dann nur nach Deinstallieren der alten installieren, die Adressliste geht dabei
-verloren. Für Updates einen festen Schlüssel verwenden und nie ins Repository einchecken.
+Android installiert Updates nur, wenn sie mit demselben Schlüssel signiert sind. Einmalig einrichten (Windows):
+
+    powershell -ExecutionPolicy Bypass -File create-key.ps1
+
+Dann auf GitHub unter Settings → Secrets and variables → Actions zwei Secrets anlegen:
+
+- `KEYSTORE_BASE64`: Inhalt der Zwischenablage
+- `KEYSTORE_PASS`: das gewählte Passwort
+
+Schlüsseldatei und Passwort sichern und nie ins Repository einchecken. Gehen sie verloren, sind Updates nur
+nach Deinstallieren möglich, und die Adressliste geht dabei verloren.
 
 ## Lizenz
 

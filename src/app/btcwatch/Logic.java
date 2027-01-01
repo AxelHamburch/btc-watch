@@ -91,6 +91,12 @@ final class Logic {
                 a / 100_000_000L, a % 100_000_000L);
     }
 
+    /** Web page of an address on the chosen server; the API lives under /api of the same site. */
+    static String explorerUrl(String server, String address) {
+        String site = server.endsWith("/api") ? server.substring(0, server.length() - 4) : server;
+        return site + "/address/" + address;
+    }
+
     /** https everywhere; plain http only for hosts in the home network or Tailscale. */
     static String normalizeServer(String input) {
         String s = input.trim();
