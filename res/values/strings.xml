@@ -11,10 +11,10 @@
     <string name="import_">"Import"</string>
     <string name="language">"Language"</string>
     <string name="about">"About"</string>
-    <string name="about_text">"A simple Bitcoin address checker for paper wallets."</string>
+    <string name="about_text">"The minimalist check for your Bitcoin wallet."</string>
     <string name="author">"Author: axelhamburch"</string>
-    <string name="version">"Version: "</string>
-    <string name="donate">"⚡ Donate: "</string>
+    <string name="version">"Version: %1$s"</string>
+    <string name="donate">"⚡ Donation option"</string>
     <string name="no_lightning_wallet">"No Lightning wallet found, address copied"</string>
     <string name="save">"Save"</string>
     <string name="cancel">"Cancel"</string>
@@ -35,6 +35,7 @@
     <string name="copied">"Copied"</string>
     <string name="open_explorer">"Open in explorer"</string>
     <string name="open_repository">"Open GitHub repository"</string>
+    <string name="open_releases">"Open latest release"</string>
     <string name="no_browser">"No browser found"</string>
     <string name="no_file_picker">"No file picker found"</string>
     <string name="invalid_file">"Not a valid export file"</string>

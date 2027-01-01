@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -19,7 +18,6 @@ import android.text.Spanned;
 import android.text.format.DateFormat;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
-import android.text.style.ImageSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
@@ -146,13 +144,7 @@ public class MainActivity extends Activity {
         TextView text = new TextView(this);
         text.setText("Made with 💙");
         footer.addView(text);
-        ImageView github = new ImageView(this);
-        github.setImageResource(R.drawable.ic_github);
-        github.setImageTintList(ColorStateList.valueOf(text.getCurrentTextColor()));
-        github.setContentDescription(getString(R.string.open_repository));
-        github.setPadding(dp(12), dp(12), dp(12), dp(12));
-        github.setOnClickListener(v -> openInBrowser(REPOSITORY));
-        footer.addView(github);
+        footer.addView(icon(R.drawable.ic_github, R.string.open_repository, v -> openInBrowser(REPOSITORY)));
         return footer;
     }
 
@@ -299,26 +291,14 @@ public class MainActivity extends Activity {
     }
 
     private void aboutDialog() {
-        TextView view = new TextView(this);
-        Drawable github = getDrawable(R.drawable.ic_github).mutate();
-        github.setTint(view.getCurrentTextColor());
-        github.setBounds(0, 0, dp(22), dp(22));
-        SpannableStringBuilder text = new SpannableStringBuilder()
-                .append(getString(R.string.about_text)).append("\n\n")
-                .append(getString(R.string.author)).append("\n\n")
-                .append(getString(R.string.version));
-        // version number and icon are one link, the icon alone would be hard to hit
-        int start = text.length();
-        text.append(versionName()).append("  ")
-                .append(" ", new ImageSpan(github), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.setSpan(new ClickableSpan() {
-            @Override
-            public void onClick(View v) {
-                openInBrowser(REPOSITORY + "/releases/latest");
-            }
-        }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.append("\n\n")
-                .append(getString(R.string.donate))
+        LinearLayout box = column(24);
+        box.addView(aboutText(getString(R.string.about_text)));
+        box.addView(aboutText(getString(R.string.author)));
+        box.addView(row(aboutText(getString(R.string.version, versionName())),
+                icon(R.drawable.ic_github, R.string.open_releases,
+                        v -> openInBrowser(REPOSITORY + "/releases/latest"))));
+        box.addView(aboutText(getString(R.string.donate)));
+        SpannableStringBuilder link = new SpannableStringBuilder()
                 .append(DONATION, new ClickableSpan() {
                     @Override
                     public void onClick(View v) {
@@ -330,14 +310,41 @@ public class MainActivity extends Activity {
                         }
                     }
                 }, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        LinearLayout box = column(24);
-        view.setText(text);
-        view.setTextSize(16);
-        // makes the links clickable
-        view.setMovementMethod(LinkMovementMethod.getInstance());
-        box.addView(view);
+        TextView donation = aboutText(link);
+        // makes the link clickable
+        donation.setMovementMethod(LinkMovementMethod.getInstance());
+        box.addView(row(donation, icon(R.drawable.ic_copy, R.string.copy_address, v -> {
+            copy(DONATION);
+            toast(getString(R.string.copied));
+        })));
         new AlertDialog.Builder(this).setTitle(R.string.about).setView(box)
                 .setPositiveButton(R.string.close, null).show();
+    }
+
+    private TextView aboutText(CharSequence text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(16);
+        t.setPadding(0, dp(8), 0, dp(8));
+        return t;
+    }
+
+    private LinearLayout row(View... views) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (View v : views) row.addView(v);
+        return row;
+    }
+
+    /** Small clickable symbol in the text color. */
+    private ImageView icon(int drawable, int description, View.OnClickListener listener) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(drawable);
+        icon.setImageTintList(ColorStateList.valueOf(new TextView(this).getCurrentTextColor()));
+        icon.setContentDescription(getString(description));
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        icon.setOnClickListener(listener);
+        return icon;
     }
 
     /** Android's own file dialog; needs no storage permission. */
