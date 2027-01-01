@@ -1,4 +1,4 @@
-# BTC Watch
+# <img src="docs/icon.svg" width="36" alt=""> BTC Watch
 
 Minimalist Android app that shows the balance of individual Bitcoin addresses. Watch-only, no keys.
 
