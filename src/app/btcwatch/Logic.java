@@ -97,10 +97,10 @@ final class Logic {
         return s.isEmpty() ? address.substring(0, 10) + "…" : s;
     }
 
-    static String btc(long sats) {
+    static String btc(long sats, String separator) {
         long a = Math.abs(sats);
-        return String.format(Locale.GERMANY, "%s%d,%08d BTC", sats < 0 ? "-" : "",
-                a / 100_000_000L, a % 100_000_000L);
+        return String.format(Locale.ROOT, "%s%d%s%08d BTC", sats < 0 ? "-" : "",
+                a / 100_000_000L, separator, a % 100_000_000L);
     }
 
     /** Index in a btc() text where the leading zeros end; for a zero amount that is the last digit. */

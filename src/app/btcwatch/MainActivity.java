@@ -16,6 +16,8 @@ import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.format.DateFormat;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
@@ -35,11 +37,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String REPOSITORY = "https://github.com/AxelHamburch/btc-watch";
+    private static final String DONATION = "btc-watch@21mio.space";
     private static final int EXPORT = 1, IMPORT = 2, SCAN = 3;
 
     private ArrayAdapter<Store.Entry> adapter;
@@ -47,6 +52,11 @@ public class MainActivity extends Activity {
     private Button refreshButton;
     private EditText scanTarget;   // address field of the open dialog while scanning
     private static boolean queriedSinceStart;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Language.apply(base));
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -72,14 +82,14 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         LinearLayout bar = new LinearLayout(this);
-        bar.addView(button("Hinzufügen", v -> addDialog("")), weight());
-        refreshButton = button("Aktualisieren", v -> refresh());
+        bar.addView(button(getString(R.string.add), v -> addDialog("")), weight());
+        refreshButton = button(getString(R.string.refresh), v -> refresh());
         bar.addView(refreshButton, weight());
-        bar.addView(button("Options", v -> optionsDialog()), weight());
+        bar.addView(button(getString(R.string.options), v -> optionsDialog()), weight());
         root.addView(bar);
 
         empty = new TextView(this);
-        empty.setText("Noch keine Adresse hinterlegt.");
+        empty.setText(R.string.no_addresses);
         empty.setPadding(0, dp(24), 0, 0);
         root.addView(empty);
 
@@ -92,9 +102,9 @@ public class MainActivity extends Activity {
                         .append(e.label, new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         .append("\n");
                 if (e.checkedAt == 0) {
-                    text.append("noch nicht abgefragt");
+                    text.append(getString(R.string.not_queried));
                 } else {
-                    String btc = Logic.btc(e.balance);
+                    String btc = Logic.btc(e.balance, getString(R.string.decimal_separator));
                     int start = Logic.significantStart(btc);
                     text.append(btc, 0, start).append(btc.substring(start),
                             new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -137,7 +147,7 @@ public class MainActivity extends Activity {
         ImageView github = new ImageView(this);
         github.setImageResource(R.drawable.ic_github);
         github.setImageTintList(ColorStateList.valueOf(text.getCurrentTextColor()));
-        github.setContentDescription("GitHub-Repository öffnen");
+        github.setContentDescription(getString(R.string.open_repository));
         github.setPadding(dp(12), dp(12), dp(12), dp(12));
         github.setOnClickListener(v -> openInBrowser(REPOSITORY));
         footer.addView(github);
@@ -148,8 +158,12 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException ex) {
-            toast("Kein Browser gefunden");
+            toast(getString(R.string.no_browser));
         }
+    }
+
+    private void copy(String text) {
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(text, text));
     }
 
     private void toast(String text) {
@@ -166,10 +180,10 @@ public class MainActivity extends Activity {
     private String statusLine(Store.Entry e) {
         StringBuilder s = new StringBuilder(e.address);
         if (e.checkedAt != 0) {
-            s.append("\n").append(e.txCount).append(" Transaktionen · Stand ")
-                    .append(DateFormat.format("dd.MM. HH:mm", new Date(e.checkedAt)));
+            s.append("\n").append(getString(R.string.status, e.txCount,
+                    DateFormat.format(getString(R.string.date_format), new Date(e.checkedAt))));
         }
-        if (!e.error.isEmpty()) s.append("\n").append(e.error);
+        if (!e.error.isEmpty()) s.append("\n").append(getString(R.string.query_failed, e.error));
         return s.toString();
     }
 
@@ -183,7 +197,7 @@ public class MainActivity extends Activity {
                 try {
                     Store.update(app, e.address, Api.fetch(server, e.address), "");
                 } catch (IOException | JSONException ex) {
-                    Store.update(app, e.address, null, "Abfrage fehlgeschlagen: " + ex.getMessage());
+                    Store.update(app, e.address, null, String.valueOf(ex.getMessage()));
                 }
                 runOnUiThread(this::show);
             }
@@ -193,19 +207,21 @@ public class MainActivity extends Activity {
 
     private void addDialog(String scanned) {
         LinearLayout box = column(20);
-        EditText label = field("Bezeichnung", "");
-        EditText address = field("Bitcoin-Adresse", scanned);
+        EditText label = field(getString(R.string.label), "");
+        EditText address = field(getString(R.string.address), scanned);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.addView(label);
         box.addView(address);
-        AlertDialog d = new AlertDialog.Builder(this).setTitle("Adresse hinzufügen").setView(box)
-                .setPositiveButton("Speichern", null).setNegativeButton("Abbrechen", null)
+        AlertDialog d = new AlertDialog.Builder(this).setTitle(R.string.add_address).setView(box)
+                .setPositiveButton(R.string.save, null).setNegativeButton(R.string.cancel, null)
                 // the dialog hides buttons without any text
                 .setNeutralButton(" ", null).show();
         Button scan = d.getButton(AlertDialog.BUTTON_NEUTRAL);
         scan.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_qr, 0, 0, 0);
         scan.setCompoundDrawableTintList(ColorStateList.valueOf(scan.getCurrentTextColor()));
-        scan.setContentDescription("QR-Code scannen");
+        // closer to the cancel button; moved instead of padded, so the button row keeps its width
+        scan.setTranslationX(dp(28));
+        scan.setContentDescription(getString(R.string.scan_qr));
         scan.setOnClickListener(v -> {
             scanTarget = address;
             startActivityForResult(new Intent(this, ScanActivity.class), SCAN);
@@ -214,11 +230,11 @@ public class MainActivity extends Activity {
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String a = Logic.normalize(address.getText().toString());
             if (a == null) {
-                address.setError("Keine gültige Bitcoin-Adresse");
+                address.setError(getString(R.string.invalid_address));
                 return;
             }
             if (!Store.add(this, Logic.labelOrDefault(label.getText().toString(), a), a)) {
-                address.setError("Schon vorhanden");
+                address.setError(getString(R.string.duplicate));
                 return;
             }
             d.dismiss();
@@ -228,43 +244,83 @@ public class MainActivity extends Activity {
 
     private void detailDialog(Store.Entry e) {
         LinearLayout box = column(20);
-        EditText label = field("Bezeichnung", e.label);
+        EditText label = field(getString(R.string.label), e.label);
         box.addView(label);
         TextView address = new TextView(this);
         address.setText(e.address);
         address.setTextIsSelectable(true);
         box.addView(address);
-        box.addView(button("Adresse kopieren", v -> {
-            getSystemService(ClipboardManager.class)
-                    .setPrimaryClip(ClipData.newPlainText("Adresse", e.address));
-            Toast.makeText(this, "Kopiert", Toast.LENGTH_SHORT).show();
+        box.addView(button(getString(R.string.copy_address), v -> {
+            copy(e.address);
+            toast(getString(R.string.copied));
         }));
-        box.addView(button("Öffnen in Explorer",
+        box.addView(button(getString(R.string.open_explorer),
                 v -> openInBrowser(Logic.explorerUrl(Store.server(this), e.address))));
         new AlertDialog.Builder(this).setView(box)
-                .setPositiveButton("Speichern", (d, w) -> {
+                .setPositiveButton(R.string.save, (d, w) -> {
                     String name = label.getText().toString().trim();
                     if (!name.isEmpty()) Store.rename(this, e.address, name);
                     show();
                 })
-                .setNegativeButton("Abbrechen", null)
-                .setNeutralButton("Löschen", (d, w) -> new AlertDialog.Builder(this)
-                        .setMessage("\"" + e.label + "\" wirklich löschen?")
-                        .setPositiveButton("Löschen", (d2, w2) -> {
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.delete, (d, w) -> new AlertDialog.Builder(this)
+                        .setMessage(getString(R.string.confirm_delete, e.label))
+                        .setPositiveButton(R.string.delete, (d2, w2) -> {
                             Store.remove(this, e.address);
                             show();
                         })
-                        .setNegativeButton("Abbrechen", null).show())
+                        .setNegativeButton(R.string.cancel, null).show())
                 .show();
     }
 
     private void optionsDialog() {
-        new AlertDialog.Builder(this).setTitle("Options")
-                .setItems(new String[] {"Server", "Export", "Import"}, (d, which) -> {
+        new AlertDialog.Builder(this).setTitle(R.string.options)
+                .setItems(new String[] {getString(R.string.server), getString(R.string.export),
+                        getString(R.string.import_), getString(R.string.language), getString(R.string.about)}, (d, which) -> {
                     if (which == 0) serverDialog();
                     else if (which == 1) pickFile(EXPORT);
-                    else pickFile(IMPORT);
+                    else if (which == 2) pickFile(IMPORT);
+                    else if (which == 3) languageDialog();
+                    else aboutDialog();
                 }).show();
+    }
+
+    private void languageDialog() {
+        String[] codes = {"en", "de"};
+        int current = getString(R.string.language_code).equals("de") ? 1 : 0;
+        new AlertDialog.Builder(this).setTitle(R.string.language)
+                .setSingleChoiceItems(new String[] {"English", "Deutsch"}, current, (d, which) -> {
+                    d.dismiss();
+                    Store.setLanguage(this, codes[which]);
+                    recreate();
+                }).show();
+    }
+
+    private void aboutDialog() {
+        SpannableStringBuilder text = new SpannableStringBuilder()
+                .append(getString(R.string.about_text)).append("\n\n")
+                .append(getString(R.string.version, versionName())).append("\n\n")
+                .append(getString(R.string.donate))
+                .append(DONATION, new ClickableSpan() {
+                    @Override
+                    public void onClick(View v) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("lightning:" + DONATION)));
+                        } catch (ActivityNotFoundException ex) {
+                            copy(DONATION);
+                            toast(getString(R.string.no_lightning_wallet));
+                        }
+                    }
+                }, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        LinearLayout box = column(24);
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(16);
+        // makes the link clickable
+        view.setMovementMethod(LinkMovementMethod.getInstance());
+        box.addView(view);
+        new AlertDialog.Builder(this).setTitle(R.string.about).setView(box)
+                .setPositiveButton(R.string.close, null).show();
     }
 
     /** Android's own file dialog; needs no storage permission. */
@@ -273,11 +329,14 @@ public class MainActivity extends Activity {
         i.addCategory(Intent.CATEGORY_OPENABLE);
         // file managers do not agree on a type for .json, so import accepts any file
         i.setType(request == EXPORT ? "application/json" : "*/*");
-        if (request == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "btc-watch.json");
+        if (request == EXPORT) {
+            String date = new SimpleDateFormat("yyMMdd", Locale.ROOT).format(new Date());
+            i.putExtra(Intent.EXTRA_TITLE, "btc-watch-" + date + ".json");
+        }
         try {
             startActivityForResult(i, request);
         } catch (ActivityNotFoundException ex) {
-            toast("Keine Dateiauswahl gefunden");
+            toast(getString(R.string.no_file_picker));
         }
     }
 
@@ -302,9 +361,9 @@ public class MainActivity extends Activity {
             try {
                 message = request == EXPORT ? exportTo(file) : importFrom(file);
             } catch (JSONException ex) {
-                message = "Keine gültige Export-Datei";
+                message = getString(R.string.invalid_file);
             } catch (IOException | SecurityException ex) {
-                message = "Datei-Fehler: " + ex.getMessage();
+                message = getString(R.string.file_error, ex.getMessage());
             }
             String text = message;
             runOnUiThread(() -> {
@@ -318,37 +377,37 @@ public class MainActivity extends Activity {
         byte[] json = Store.exportJson(this).getBytes(StandardCharsets.UTF_8);
         // "wt" truncates when an existing file is replaced
         try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
-            if (out == null) throw new IOException("nicht beschreibbar");
+            if (out == null) throw new IOException(getString(R.string.not_writable));
             out.write(json);
         }
-        return "Export gespeichert";
+        return getString(R.string.exported);
     }
 
     private String importFrom(Uri file) throws IOException, JSONException {
         InputStream in = getContentResolver().openInputStream(file);
-        if (in == null) throw new IOException("nicht lesbar");
+        if (in == null) throw new IOException(getString(R.string.not_readable));
         int[] n = Store.importJson(this, Api.readText(in, 1 << 20));
-        return n[0] + " neu, " + n[1] + " überschrieben" + (n[2] > 0 ? ", " + n[2] + " ungültig" : "");
+        return getString(R.string.imported, n[0], n[1])
+                + (n[2] > 0 ? getString(R.string.imported_invalid, n[2]) : "");
     }
 
     private void serverDialog() {
         LinearLayout box = column(20);
         TextView hint = new TextView(this);
-        hint.setText("Esplora-API. Der Server sieht deine Adressen und deine IP. "
-                + "Eigener Server z. B. http://192.168.1.10:3006/api");
+        hint.setText(R.string.server_hint);
         box.addView(hint);
         EditText url = field(Logic.BLOCKSTREAM, Store.server(this));
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(url);
-        box.addView(button("Blockstream verwenden", v -> url.setText(Logic.BLOCKSTREAM)));
-        box.addView(button("mempool.space verwenden", v -> url.setText(Logic.MEMPOOL)));
-        AlertDialog d = new AlertDialog.Builder(this).setTitle("Server").setView(box)
-                .setPositiveButton("Speichern", null).setNegativeButton("Abbrechen", null).show();
+        box.addView(button(getString(R.string.use_server, "Blockstream"), v -> url.setText(Logic.BLOCKSTREAM)));
+        box.addView(button(getString(R.string.use_server, "mempool.space"), v -> url.setText(Logic.MEMPOOL)));
+        AlertDialog d = new AlertDialog.Builder(this).setTitle(R.string.server).setView(box)
+                .setPositiveButton(R.string.save, null).setNegativeButton(R.string.cancel, null).show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String input = url.getText().toString().trim();
             String s = Logic.normalizeServer(input.isEmpty() ? Logic.BLOCKSTREAM : input);
             if (s == null) {
-                url.setError("https nötig (http nur im Heimnetz)");
+                url.setError(getString(R.string.https_required));
                 return;
             }
             Store.setServer(this, s);

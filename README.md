@@ -6,7 +6,7 @@ Schlanke Android-App, die den Stand einzelner Bitcoin-Adressen anzeigt. Nur Beob
 - Abfrage einmal beim Start und über den Button „Aktualisieren“
 - Adresse antippen: kopieren, umbenennen, löschen oder im Explorer des gewählten Servers öffnen
 - Liste automatisch alphabetisch nach Bezeichnung sortiert
-- „Options“: Server wählen, Adressen als JSON exportieren und importieren
+- „Optionen“: Server wählen, Adressen als JSON exportieren und importieren, Sprache (Deutsch/Englisch)
 - Server: Blockstream (Standard), mempool.space oder eine eigene Esplora-API
 - Adresse per QR-Code einscannen; die Bilder werden nur auf dem Gerät ausgewertet und nicht gespeichert
 - Keine Google-Dienste. Berechtigungen: Internet und Kamera (nur fürs Scannen, wird erst dann abgefragt)

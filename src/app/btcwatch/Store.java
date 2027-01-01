@@ -28,6 +28,11 @@ final class Store {
 
     static void setServer(Context c, String url) { prefs(c).edit().putString("server", url).apply(); }
 
+    /** "en", "de" or empty for the language of the device. */
+    static String language(Context c) { return prefs(c).getString("language", ""); }
+
+    static void setLanguage(Context c, String code) { prefs(c).edit().putString("language", code).apply(); }
+
     static synchronized List<Entry> load(Context c) {
         List<Entry> list = new ArrayList<>();
         try {

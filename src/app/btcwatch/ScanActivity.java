@@ -2,6 +2,7 @@ package app.btcwatch;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -35,13 +36,18 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
     private boolean asked;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Language.apply(base));
+    }
+
+    @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         root.setFitsSystemWindows(true);
         hint = new TextView(this);
-        hint.setText("QR-Code mit Bitcoin-Adresse vor die Kamera halten");
+        hint.setText(R.string.scan_hint);
         hint.setTextColor(Color.WHITE);
         hint.setBackgroundColor(0x99000000);
         hint.setGravity(Gravity.CENTER);
@@ -67,7 +73,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         // if granted, onResume follows and starts the camera
         if (results.length == 0 || results[0] != PackageManager.PERMISSION_GRANTED) {
-            fail("Ohne Kamera-Berechtigung kein Scan. Sie lässt sich in den Android-Einstellungen erlauben.");
+            fail(R.string.camera_denied);
         }
     }
 
@@ -92,7 +98,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
         int rotated;
         try {
-            if (count == 0) throw new RuntimeException("keine Kamera");
+            if (count == 0) throw new RuntimeException("no camera");
             Camera.getCameraInfo(id, info);
             camera = Camera.open(id);
             rotated = configure(info);
@@ -100,7 +106,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
             // the API reports a busy or blocked camera this way
             if (camera != null) camera.release();
             camera = null;
-            fail("Kamera nicht verfügbar");
+            fail(R.string.camera_unavailable);
             return;
         }
         boolean upright = rotated % 180 != 0;
@@ -156,7 +162,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
             camera.startPreview();
             camera.setOneShotPreviewCallback(this);
         } catch (IOException | RuntimeException e) {
-            fail("Kamera nicht verfügbar");
+            fail(R.string.camera_unavailable);
         }
     }
 
@@ -180,14 +186,14 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
                     finish();
                     return;
                 }
-                if (text != null) hint.setText("Keine gültige Bitcoin-Adresse in diesem QR-Code");
+                if (text != null) hint.setText(R.string.scan_invalid);
                 // next frame only now, so frames never pile up
                 camera.setOneShotPreviewCallback(this);
             });
         }).start();
     }
 
-    private void fail(String message) {
+    private void fail(int message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         finish();
     }

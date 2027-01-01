@@ -12,7 +12,7 @@ public class LogicTest {
     }
 
     private static String bold(long sats) {
-        String s = Logic.btc(sats);
+        String s = Logic.btc(sats, ",");
         return s.substring(Logic.significantStart(s));
     }
 
@@ -55,7 +55,8 @@ public class LogicTest {
         check("bold whole", "1,00005000 BTC", bold(100_005_000L));
         check("bold one satoshi", "1 BTC", bold(1L));
         check("bold zero", "0 BTC", bold(0L));
-        check("btc", "1,00005000 BTC", Logic.btc(100_005_000L));
+        check("btc", "1,00005000 BTC", Logic.btc(100_005_000L, ","));
+        check("btc english", "0.00010000 BTC", Logic.btc(10_000L, "."));
         check("blockstream", Logic.BLOCKSTREAM, Logic.normalizeServer(Logic.BLOCKSTREAM));
         check("explorer", "https://blockstream.info/address/abc", Logic.explorerUrl(Logic.BLOCKSTREAM, "abc"));
         check("explorer lan", "http://192.168.1.10:3006/address/abc",

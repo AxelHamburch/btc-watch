@@ -38,7 +38,7 @@ final class Api {
             byte[] buf = new byte[4096];
             for (int n; (n = in.read(buf)) > 0; ) {
                 out.write(buf, 0, n);
-                if (out.size() > limit) throw new IOException("Daten zu groß");
+                if (out.size() > limit) throw new IOException("> " + limit / 1024 + " KB");
             }
         }
         return out.toString("UTF-8");

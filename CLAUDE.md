@@ -1,6 +1,7 @@
 # BTC Watch
 
-Minimal watch-only Bitcoin address viewer for Android. UI text is German.
+Minimal watch-only Bitcoin address viewer for Android. UI text is in
+`res/values/strings.xml` (English, default) and `res/values-de/strings.xml` (German): always change both.
 
 Scope decided by the owner: single addresses, one query at app start plus an "Aktualisieren" button.
 No background updates, no notifications, no confirmation status. Blockstream is the default server
