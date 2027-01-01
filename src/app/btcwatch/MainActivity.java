@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -18,6 +19,7 @@ import android.text.Spanned;
 import android.text.format.DateFormat;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.text.style.ImageSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
@@ -297,9 +299,25 @@ public class MainActivity extends Activity {
     }
 
     private void aboutDialog() {
+        TextView view = new TextView(this);
+        Drawable github = getDrawable(R.drawable.ic_github).mutate();
+        github.setTint(view.getCurrentTextColor());
+        github.setBounds(0, 0, dp(22), dp(22));
         SpannableStringBuilder text = new SpannableStringBuilder()
                 .append(getString(R.string.about_text)).append("\n\n")
-                .append(getString(R.string.version, versionName())).append("\n\n")
+                .append(getString(R.string.author)).append("\n\n")
+                .append(getString(R.string.version));
+        // version number and icon are one link, the icon alone would be hard to hit
+        int start = text.length();
+        text.append(versionName()).append("  ")
+                .append(" ", new ImageSpan(github), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View v) {
+                openInBrowser(REPOSITORY + "/releases/latest");
+            }
+        }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append("\n\n")
                 .append(getString(R.string.donate))
                 .append(DONATION, new ClickableSpan() {
                     @Override
@@ -313,10 +331,9 @@ public class MainActivity extends Activity {
                     }
                 }, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         LinearLayout box = column(24);
-        TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(16);
-        // makes the link clickable
+        // makes the links clickable
         view.setMovementMethod(LinkMovementMethod.getInstance());
         box.addView(view);
         new AlertDialog.Builder(this).setTitle(R.string.about).setView(box)
