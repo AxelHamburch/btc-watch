@@ -16,7 +16,11 @@ Minimalist Android app that shows the balance of individual Bitcoin addresses. W
 
 The labels and addresses in the picture are made up.
 
-**[Download the latest APK](https://github.com/AxelHamburch/btc-watch/releases/latest)** (Android 8.0 or newer)
+<a href="https://zapstore.dev/apps/app.btcwatch"><img src="docs/get-it-on-zapstore.png" height="58" alt="Get it on Zapstore"></a>
+
+Zapstore needs Android 10 or newer. For Android 8 and 9, or without a store:
+**[download the latest APK](https://github.com/AxelHamburch/btc-watch/releases/latest)**.
+Both are signed with the same key, so you can switch between them at any time.
 
 ## Features
 
