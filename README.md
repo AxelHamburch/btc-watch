@@ -14,7 +14,7 @@ Minimalist Android app that shows the balance of individual Bitcoin addresses. W
   </tr>
 </table>
 
-The list in the picture shows sample data.
+The labels and addresses in the picture are made up.
 
 **[Download the latest APK](https://github.com/AxelHamburch/btc-watch/releases/latest)** (Android 8.0 or newer)
 
