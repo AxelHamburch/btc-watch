@@ -1,6 +1,7 @@
 package app.btcwatch;
 
 public class LogicTest {
+    private static final String QR_TEXT = "MEBKM:URL:http\\://en.wikipedia.org/wiki/Main_Page;;";
     private static int failed;
 
     private static void check(String name, Object expected, Object actual) {
@@ -15,7 +16,21 @@ public class LogicTest {
         return s.substring(Logic.significantStart(s));
     }
 
-    public static void main(String[] args) {
+    /** Same layout as a camera frame: grayscale image followed by color data. */
+    private static String decode(String file) throws java.io.IOException {
+        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.File(file));
+        int w = img.getWidth(), h = img.getHeight();
+        byte[] frame = new byte[w * h * 3 / 2];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int rgb = img.getRGB(x, y);
+                frame[y * w + x] = (byte) (((rgb >> 16 & 255) + 2 * (rgb >> 8 & 255) + (rgb & 255)) / 4);
+            }
+        }
+        return Qr.decode(frame, w, h);
+    }
+
+    public static void main(String[] args) throws java.io.IOException {
         String[] valid = {
             "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
             "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
@@ -45,6 +60,9 @@ public class LogicTest {
         check("explorer", "https://blockstream.info/address/abc", Logic.explorerUrl(Logic.BLOCKSTREAM, "abc"));
         check("explorer lan", "http://192.168.1.10:3006/address/abc",
                 Logic.explorerUrl("http://192.168.1.10:3006/api", "abc"));
+        check("qr photo", QR_TEXT, decode("test/qr.png"));
+        check("qr none", null, Qr.decode(new byte[300 * 200 * 3 / 2], 300, 200));
+        check("no text", null, Logic.normalize(null));
         check("https", "https://mempool.space/api", Logic.normalizeServer("https://mempool.space/api/"));
         check("lan", "http://192.168.1.10:3006/api", Logic.normalizeServer("http://192.168.1.10:3006/api"));
         check("public http", null, Logic.normalizeServer("http://example.com/api"));

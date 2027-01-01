@@ -8,7 +8,9 @@ Schlanke Android-App, die den Stand einzelner Bitcoin-Adressen anzeigt. Nur Beob
 - Liste automatisch alphabetisch nach Bezeichnung sortiert
 - „Options“: Server wählen, Adressen als JSON exportieren und importieren
 - Server: Blockstream (Standard), mempool.space oder eine eigene Esplora-API
-- Keine Fremdbibliotheken, keine Google-Dienste, einzige Berechtigung: Internet
+- Adresse per QR-Code einscannen; die Bilder werden nur auf dem Gerät ausgewertet und nicht gespeichert
+- Keine Google-Dienste. Berechtigungen: Internet und Kamera (nur fürs Scannen, wird erst dann abgefragt)
+- Einziger Fremdcode: der QR-Leser aus ZXing (Apache 2.0) in `third_party/zxing`
 
 Der gewählte Server sieht die abgefragten Adressen und deine IP-Adresse.
 
@@ -46,4 +48,4 @@ nach Deinstallieren möglich, und die Adressliste geht dabei verloren.
 
 ## Lizenz
 
-MIT
+MIT, `third_party/zxing` Apache License 2.0

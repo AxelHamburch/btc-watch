@@ -40,11 +40,12 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String REPOSITORY = "https://github.com/AxelHamburch/btc-watch";
-    private static final int EXPORT = 1, IMPORT = 2;
+    private static final int EXPORT = 1, IMPORT = 2, SCAN = 3;
 
     private ArrayAdapter<Store.Entry> adapter;
     private TextView empty;
     private Button refreshButton;
+    private EditText scanTarget;   // address field of the open dialog while scanning
     private static boolean queriedSinceStart;
 
     @Override
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         LinearLayout bar = new LinearLayout(this);
-        bar.addView(button("Hinzufügen", v -> addDialog()), weight());
+        bar.addView(button("Hinzufügen", v -> addDialog("")), weight());
         refreshButton = button("Aktualisieren", v -> refresh());
         bar.addView(refreshButton, weight());
         bar.addView(button("Options", v -> optionsDialog()), weight());
@@ -190,15 +191,25 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void addDialog() {
+    private void addDialog(String scanned) {
         LinearLayout box = column(20);
         EditText label = field("Bezeichnung", "");
-        EditText address = field("Bitcoin-Adresse", "");
+        EditText address = field("Bitcoin-Adresse", scanned);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.addView(label);
         box.addView(address);
         AlertDialog d = new AlertDialog.Builder(this).setTitle("Adresse hinzufügen").setView(box)
-                .setPositiveButton("Speichern", null).setNegativeButton("Abbrechen", null).show();
+                .setPositiveButton("Speichern", null).setNegativeButton("Abbrechen", null)
+                // the dialog hides buttons without any text
+                .setNeutralButton(" ", null).show();
+        Button scan = d.getButton(AlertDialog.BUTTON_NEUTRAL);
+        scan.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_qr, 0, 0, 0);
+        scan.setCompoundDrawableTintList(ColorStateList.valueOf(scan.getCurrentTextColor()));
+        scan.setContentDescription("QR-Code scannen");
+        scan.setOnClickListener(v -> {
+            scanTarget = address;
+            startActivityForResult(new Intent(this, ScanActivity.class), SCAN);
+        });
         // own listener, so the dialog stays open on invalid input
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String a = Logic.normalize(address.getText().toString());
@@ -273,6 +284,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SCAN) {
+            EditText target = scanTarget;
+            scanTarget = null;
+            if (result != RESULT_OK || data == null) return;
+            String address = data.getStringExtra(ScanActivity.ADDRESS);
+            // Android may have recreated this screen, then the dialog is gone
+            if (target == null) addDialog(address);
+            else target.setText(address);
+            return;
+        }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri file = data.getData();
         // the file may be in a cloud storage, so stay off the main thread
