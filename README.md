@@ -1,51 +1,73 @@
 # BTC Watch
 
-Schlanke Android-App, die den Stand einzelner Bitcoin-Adressen anzeigt. Nur Beobachten, keine Schlüssel.
+Minimalist Android app that shows the balance of individual Bitcoin addresses. Watch-only, no keys.
 
-- Adressen mit Bezeichnung hinterlegen, jede mit eigenem Guthaben (inklusive unbestätigter Beträge)
-- Abfrage einmal beim Start und über den Button „Aktualisieren“
-- Adresse antippen: kopieren, umbenennen, löschen oder im Explorer des gewählten Servers öffnen
-- Liste automatisch alphabetisch nach Bezeichnung sortiert
-- „Optionen“: Server wählen, Adressen als JSON exportieren und importieren, Sprache (Deutsch/Englisch)
-- Server: Blockstream (Standard), mempool.space oder eine eigene Esplora-API
-- Adresse per QR-Code einscannen; die Bilder werden nur auf dem Gerät ausgewertet und nicht gespeichert
-- Keine Google-Dienste. Berechtigungen: Internet und Kamera (nur fürs Scannen, wird erst dann abgefragt)
-- Einziger Fremdcode: der QR-Leser aus ZXing (Apache 2.0) in `third_party/zxing`
+<table>
+  <tr>
+    <td rowspan="2"><img src="docs/list.png" width="260" alt="Address list with balances"></td>
+    <td valign="top"><img src="docs/add.png" width="220" alt="Add an address, also by QR code"></td>
+    <td valign="top"><img src="docs/options.png" width="220" alt="Options"></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/server.png" width="220" alt="Choose the server"></td>
+    <td valign="top"><img src="docs/about.png" width="220" alt="About the app"></td>
+  </tr>
+</table>
 
-Der gewählte Server sieht die abgefragten Adressen und deine IP-Adresse.
+The list in the picture shows sample data.
 
-## Export-Format
+**[Download the latest APK](https://github.com/AxelHamburch/btc-watch/releases/latest)** (Android 8.0 or newer)
 
-    [
-      { "label": "Tresor", "address": "bc1q…" }
-    ]
+## Features
 
-Beim Import überschreibt die Datei die Bezeichnung vorhandener Adressen, neue kommen dazu, gelöscht wird nichts.
+- Save addresses with a label, each with its own balance (including unconfirmed amounts)
+- Queries the server once at app start and whenever you tap "Refresh"
+- Tap an address to copy, rename or delete it, or to open it in the explorer of the chosen server
+- List sorted alphabetically by label
+- Add addresses by QR code; images are only processed on the device and never stored
+- Export and import addresses as JSON
+- Server: Blockstream (default), mempool.space or your own Esplora API
+- English and German
+- No Google services. Permissions: internet and camera (only for scanning, requested on first use)
+- Only third-party code: the QR reader from ZXing (Apache 2.0) in `third_party/zxing`
 
-## APK bauen
+The chosen server sees the addresses you query and your IP address.
 
-Auf GitHub: Jeder Push startet den Workflow „Build APK“. Mit eingerichtetem Signaturschlüssel legt er für
-jede neue Version (`versionCode` und `versionName` in `AndroidManifest.xml` erhöhen) die APK unter
-„Releases“ ab. Ohne Schlüssel liegt sie nur beim Lauf unter „Artifacts“.
+## Export format
 
-Lokal (JDK 17 und Android-SDK mit `platforms;android-35`, `build-tools;35.0.0`):
+```json
+[
+  { "label": "Safe", "address": "bc1q…" }
+]
+```
+
+An import overwrites the labels of addresses you already have and adds new ones. Nothing is deleted.
+The file is not encrypted.
+
+## Building the APK
+
+On GitHub, every push starts the "Build APK" workflow. Once the signing key is set up, it publishes the APK
+under "Releases" for each new version (raise `versionCode` and `versionName` in `AndroidManifest.xml`).
+Without the key, the APK is only available under "Artifacts" of the run.
+
+Locally (JDK 17 and the Android SDK with `platforms;android-35` and `build-tools;35.0.0`):
 
     bash build.sh
 
-## Signaturschlüssel
+## Signing key
 
-Android installiert Updates nur, wenn sie mit demselben Schlüssel signiert sind. Einmalig einrichten (Windows):
+Android only installs updates signed with the same key. One-time setup (Windows, needs Git for Windows):
 
     powershell -ExecutionPolicy Bypass -File create-key.ps1
 
-Dann auf GitHub unter Settings → Secrets and variables → Actions zwei Secrets anlegen:
+Then create two secrets on GitHub under Settings → Secrets and variables → Actions:
 
-- `KEYSTORE_BASE64`: Inhalt der Zwischenablage
-- `KEYSTORE_PASS`: das gewählte Passwort
+- `KEYSTORE_BASE64`: content of the clipboard
+- `KEYSTORE_PASS`: the password you chose
 
-Schlüsseldatei und Passwort sichern und nie ins Repository einchecken. Gehen sie verloren, sind Updates nur
-nach Deinstallieren möglich, und die Adressliste geht dabei verloren.
+Back up the key file and the password, and never commit them. If they are lost, updates require uninstalling
+the app first, which deletes the address list (export it before).
 
-## Lizenz
+## License
 
 MIT, `third_party/zxing` Apache License 2.0
