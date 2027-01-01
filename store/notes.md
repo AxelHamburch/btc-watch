@@ -1,0 +1,2 @@
+- Redesigned About page with a link to the latest release
+- Copy button for the donation address

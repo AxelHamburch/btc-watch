@@ -11,3 +11,6 @@ Plain Java, no Gradle. The only third-party code is an unmodified QR reading sub
 `third_party/zxing`; add nothing else without asking the owner. `build.sh` builds and runs `test/LogicTest.java`.
 `.github/workflows/build.yml` builds the APK on GitHub and publishes a release per new `versionName`
 (raise `versionCode` too). Signing key: secrets `KEYSTORE_BASE64` and `KEYSTORE_PASS`, never in the repository.
+
+Zapstore: `zapstore.yaml` and `store/` hold the store page, `bash store-package.sh` packs the latest release for slot.
+Update `store/notes.md` with each version. Never publish with a new signing key.

@@ -1,0 +1,29 @@
+# The app's page on Zapstore. Read by slot (see store-package.sh) and by Zapstore's own tool zsp.
+# The APK must always carry the key from the GitHub releases, never a new one.
+name: "BTC Watch"
+summary: "Check the balance of your Bitcoin addresses. Watch-only, no keys."
+description: |
+  BTC Watch shows the balance of individual Bitcoin addresses, for example of your paper wallets or Bitcoin gifts. It only watches: it never asks for private keys and cannot send anything.
+
+  - Save addresses with a label and see each balance at a glance, including unconfirmed amounts
+  - Scan addresses by QR code
+  - Open any address in a block explorer
+  - Export and import your list as a simple JSON file
+  - Choose your server: Blockstream, mempool.space or your own Esplora API
+  - English and German
+
+  Good to know: the app is free, open source and needs no account. It needs internet and asks the server once at start and whenever you tap "Refresh". There are no background updates or notifications. Your list stays on your phone, but the chosen server sees the addresses you check and your IP address. The camera is only used for scanning.
+
+  **Deutsch:** BTC Watch zeigt das Guthaben einzelner Bitcoin-Adressen, zum Beispiel von Paperwallets. Die App beobachtet nur und fragt nie nach privaten Schlüsseln. Sie ist komplett auf Deutsch verfügbar.
+tags: [bitcoin, watch-only, address, balance, paper-wallet]
+repository: "https://github.com/AxelHamburch/btc-watch"
+license: "MIT"
+icon: ./store/icon.png
+images:
+  - ./store/images/01.jpg
+  - ./store/images/02.jpg
+  - ./store/images/03.jpg
+  - ./store/images/04.jpg
+  - ./store/images/05.jpg
+release_notes: ./store/notes.md
+release_source: ./btcwatch.apk
