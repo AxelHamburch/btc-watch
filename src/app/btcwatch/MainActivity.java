@@ -7,16 +7,23 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.format.DateFormat;
+import android.text.style.StyleSpan;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -25,10 +32,16 @@ import android.widget.Toast;
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    private static final String REPOSITORY = "https://github.com/AxelHamburch/btc-watch";
+    private static final int EXPORT = 1, IMPORT = 2;
+
     private ArrayAdapter<Store.Entry> adapter;
     private TextView empty;
     private Button refreshButton;
@@ -46,13 +59,22 @@ public class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(getColor(R.color.orange));
         title.setPadding(dp(4), dp(4), 0, dp(8));
-        root.addView(title);
+        TextView version = new TextView(this);
+        version.setText(versionName());
+        version.setTextSize(16);
+        version.setTextColor(getColor(R.color.blue));
+        version.setPadding(0, 0, dp(4), 0);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(title, weight());
+        header.addView(version);
+        root.addView(header);
 
         LinearLayout bar = new LinearLayout(this);
         bar.addView(button("Hinzufügen", v -> addDialog()), weight());
         refreshButton = button("Aktualisieren", v -> refresh());
         bar.addView(refreshButton, weight());
-        bar.addView(button("Server", v -> serverDialog()), weight());
+        bar.addView(button("Options", v -> optionsDialog()), weight());
         root.addView(bar);
 
         empty = new TextView(this);
@@ -65,8 +87,10 @@ public class MainActivity extends Activity {
             public View getView(int pos, View reuse, ViewGroup parent) {
                 View v = super.getView(pos, reuse, parent);
                 Store.Entry e = getItem(pos);
-                ((TextView) v.findViewById(android.R.id.text1)).setText(
-                        e.label + "\n" + (e.checkedAt == 0 ? "noch nicht abgefragt" : Logic.btc(e.balance)));
+                ((TextView) v.findViewById(android.R.id.text1)).setText(new SpannableStringBuilder()
+                        .append(e.label, new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        .append("\n")
+                        .append(e.checkedAt == 0 ? "noch nicht abgefragt" : Logic.btc(e.balance)));
                 ((TextView) v.findViewById(android.R.id.text2)).setText(statusLine(e));
                 return v;
             }
@@ -74,7 +98,9 @@ public class MainActivity extends Activity {
         ListView list = new ListView(this);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> detailDialog(adapter.getItem(pos)));
-        root.addView(list);
+        // takes all remaining height, so the footer stays at the bottom
+        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(footer());
         setContentView(root);
 
         show();
@@ -83,6 +109,42 @@ public class MainActivity extends Activity {
             queriedSinceStart = true;
             refresh();
         }
+    }
+
+    private String versionName() {
+        try {
+            return "v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private View footer() {
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER);
+        TextView text = new TextView(this);
+        text.setText("Made with 💙");
+        footer.addView(text);
+        ImageView github = new ImageView(this);
+        github.setImageResource(R.drawable.ic_github);
+        github.setImageTintList(ColorStateList.valueOf(text.getCurrentTextColor()));
+        github.setContentDescription("GitHub-Repository öffnen");
+        github.setPadding(dp(12), dp(12), dp(12), dp(12));
+        github.setOnClickListener(v -> openInBrowser(REPOSITORY));
+        footer.addView(github);
+        return footer;
+    }
+
+    private void openInBrowser(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException ex) {
+            toast("Kein Browser gefunden");
+        }
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
     }
 
     private void show() {
@@ -136,8 +198,7 @@ public class MainActivity extends Activity {
                 address.setError("Keine gültige Bitcoin-Adresse");
                 return;
             }
-            String name = label.getText().toString().trim();
-            if (!Store.add(this, name.isEmpty() ? a.substring(0, 10) + "…" : name, a)) {
+            if (!Store.add(this, Logic.labelOrDefault(label.getText().toString(), a), a)) {
                 address.setError("Schon vorhanden");
                 return;
             }
@@ -159,14 +220,8 @@ public class MainActivity extends Activity {
                     .setPrimaryClip(ClipData.newPlainText("Adresse", e.address));
             Toast.makeText(this, "Kopiert", Toast.LENGTH_SHORT).show();
         }));
-        box.addView(button("Öffnen in Explorer", v -> {
-            Uri page = Uri.parse(Logic.explorerUrl(Store.server(this), e.address));
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, page));
-            } catch (ActivityNotFoundException ex) {
-                Toast.makeText(this, "Kein Browser gefunden", Toast.LENGTH_SHORT).show();
-            }
-        }));
+        box.addView(button("Öffnen in Explorer",
+                v -> openInBrowser(Logic.explorerUrl(Store.server(this), e.address))));
         new AlertDialog.Builder(this).setView(box)
                 .setPositiveButton("Speichern", (d, w) -> {
                     String name = label.getText().toString().trim();
@@ -182,6 +237,69 @@ public class MainActivity extends Activity {
                         })
                         .setNegativeButton("Abbrechen", null).show())
                 .show();
+    }
+
+    private void optionsDialog() {
+        new AlertDialog.Builder(this).setTitle("Options")
+                .setItems(new String[] {"Server", "Export", "Import"}, (d, which) -> {
+                    if (which == 0) serverDialog();
+                    else if (which == 1) pickFile(EXPORT);
+                    else pickFile(IMPORT);
+                }).show();
+    }
+
+    /** Android's own file dialog; needs no storage permission. */
+    private void pickFile(int request) {
+        Intent i = new Intent(request == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        // file managers do not agree on a type for .json, so import accepts any file
+        i.setType(request == EXPORT ? "application/json" : "*/*");
+        if (request == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "btc-watch.json");
+        try {
+            startActivityForResult(i, request);
+        } catch (ActivityNotFoundException ex) {
+            toast("Keine Dateiauswahl gefunden");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri file = data.getData();
+        // the file may be in a cloud storage, so stay off the main thread
+        new Thread(() -> {
+            String message;
+            try {
+                message = request == EXPORT ? exportTo(file) : importFrom(file);
+            } catch (JSONException ex) {
+                message = "Keine gültige Export-Datei";
+            } catch (IOException | SecurityException ex) {
+                message = "Datei-Fehler: " + ex.getMessage();
+            }
+            String text = message;
+            runOnUiThread(() -> {
+                show();
+                toast(text);
+            });
+        }).start();
+    }
+
+    private String exportTo(Uri file) throws IOException, JSONException {
+        byte[] json = Store.exportJson(this).getBytes(StandardCharsets.UTF_8);
+        // "wt" truncates when an existing file is replaced
+        try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+            if (out == null) throw new IOException("nicht beschreibbar");
+            out.write(json);
+        }
+        return "Export gespeichert";
+    }
+
+    private String importFrom(Uri file) throws IOException, JSONException {
+        InputStream in = getContentResolver().openInputStream(file);
+        if (in == null) throw new IOException("nicht lesbar");
+        int[] n = Store.importJson(this, Api.readText(in, 1 << 20));
+        return n[0] + " neu, " + n[1] + " überschrieben" + (n[2] > 0 ? ", " + n[2] + " ungültig" : "");
     }
 
     private void serverDialog() {

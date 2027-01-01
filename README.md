@@ -5,10 +5,20 @@ Schlanke Android-App, die den Stand einzelner Bitcoin-Adressen anzeigt. Nur Beob
 - Adressen mit Bezeichnung hinterlegen, jede mit eigenem Guthaben (inklusive unbestätigter Beträge)
 - Abfrage einmal beim Start und über den Button „Aktualisieren“
 - Adresse antippen: kopieren, umbenennen, löschen oder im Explorer des gewählten Servers öffnen
+- Liste automatisch alphabetisch nach Bezeichnung sortiert
+- „Options“: Server wählen, Adressen als JSON exportieren und importieren
 - Server: Blockstream (Standard), mempool.space oder eine eigene Esplora-API
 - Keine Fremdbibliotheken, keine Google-Dienste, einzige Berechtigung: Internet
 
 Der gewählte Server sieht die abgefragten Adressen und deine IP-Adresse.
+
+## Export-Format
+
+    [
+      { "label": "Tresor", "address": "bc1q…" }
+    ]
+
+Beim Import überschreibt die Datei die Bezeichnung vorhandener Adressen, neue kommen dazu, gelöscht wird nichts.
 
 ## APK bauen
 

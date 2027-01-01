@@ -26,6 +26,11 @@ public class LogicTest {
         };
         for (String a : invalid) check("invalid " + a, null, Logic.normalize(a));
 
+        String[] labels = {"Zoo", "über", "Bank", "apfel", "Uhr"};
+        java.util.Arrays.sort(labels, Logic::compareLabels);
+        check("sort", "apfel Bank über Uhr Zoo", String.join(" ", labels));
+        check("label", "Tresor", Logic.labelOrDefault(" Tresor ", valid[0]));
+        check("no label", "1A1zP1eP5Q…", Logic.labelOrDefault(" ", valid[0]));
         check("btc", "1,00005000 BTC", Logic.btc(100_005_000L));
         check("blockstream", Logic.BLOCKSTREAM, Logic.normalizeServer(Logic.BLOCKSTREAM));
         check("explorer", "https://blockstream.info/address/abc", Logic.explorerUrl(Logic.BLOCKSTREAM, "abc"));

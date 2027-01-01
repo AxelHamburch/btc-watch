@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.net.URI;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.Collator;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -83,6 +84,17 @@ final class Logic {
         chk = ((chk & 0x1ffffff) << 5) ^ v;
         for (int i = 0; i < 5; i++) if (((top >>> i) & 1) != 0) chk ^= gen[i];
         return chk;
+    }
+
+    /** Alphabetical order by German rules: case does not matter, umlauts sort next to their base letter. */
+    static int compareLabels(String a, String b) {
+        return Collator.getInstance(Locale.GERMAN).compare(a, b);
+    }
+
+    /** Label to use when the user gave none. */
+    static String labelOrDefault(String label, String address) {
+        String s = label.trim();
+        return s.isEmpty() ? address.substring(0, 10) + "…" : s;
     }
 
     static String btc(long sats) {

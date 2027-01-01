@@ -18,15 +18,7 @@ final class Api {
         con.setReadTimeout(15000);
         try {
             if (con.getResponseCode() != 200) throw new IOException("HTTP " + con.getResponseCode());
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (InputStream in = con.getInputStream()) {
-                byte[] buf = new byte[4096];
-                for (int n; (n = in.read(buf)) > 0; ) {
-                    out.write(buf, 0, n);
-                    if (out.size() > 65536) throw new IOException("Antwort zu groß");
-                }
-            }
-            JSONObject o = new JSONObject(out.toString("UTF-8"));
+            JSONObject o = new JSONObject(readText(con.getInputStream(), 65536));
             long balance = 0, count = 0;
             for (String key : new String[] {"chain_stats", "mempool_stats"}) {
                 JSONObject s = o.getJSONObject(key);
@@ -37,5 +29,18 @@ final class Api {
         } finally {
             con.disconnect();
         }
+    }
+
+    /** Reads UTF-8 text up to a size limit and closes the stream. */
+    static String readText(InputStream source, int limit) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (InputStream in = source) {
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                out.write(buf, 0, n);
+                if (out.size() > limit) throw new IOException("Daten zu groß");
+            }
+        }
+        return out.toString("UTF-8");
     }
 }
