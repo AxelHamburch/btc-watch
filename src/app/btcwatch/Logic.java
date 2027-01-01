@@ -103,6 +103,13 @@ final class Logic {
                 a / 100_000_000L, a % 100_000_000L);
     }
 
+    /** Index in a btc() text where the leading zeros end; for a zero amount that is the last digit. */
+    static int significantStart(String btc) {
+        int last = btc.indexOf(' ') - 1;
+        for (int i = 0; i < last; i++) if (btc.charAt(i) >= '1' && btc.charAt(i) <= '9') return i;
+        return last;
+    }
+
     /** Web page of an address on the chosen server; the API lives under /api of the same site. */
     static String explorerUrl(String server, String address) {
         String site = server.endsWith("/api") ? server.substring(0, server.length() - 4) : server;

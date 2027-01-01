@@ -10,6 +10,11 @@ public class LogicTest {
         }
     }
 
+    private static String bold(long sats) {
+        String s = Logic.btc(sats);
+        return s.substring(Logic.significantStart(s));
+    }
+
     public static void main(String[] args) {
         String[] valid = {
             "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
@@ -31,6 +36,10 @@ public class LogicTest {
         check("sort", "apfel Bank über Uhr Zoo", String.join(" ", labels));
         check("label", "Tresor", Logic.labelOrDefault(" Tresor ", valid[0]));
         check("no label", "1A1zP1eP5Q…", Logic.labelOrDefault(" ", valid[0]));
+        check("bold small", "10000 BTC", bold(10_000L));
+        check("bold whole", "1,00005000 BTC", bold(100_005_000L));
+        check("bold one satoshi", "1 BTC", bold(1L));
+        check("bold zero", "0 BTC", bold(0L));
         check("btc", "1,00005000 BTC", Logic.btc(100_005_000L));
         check("blockstream", Logic.BLOCKSTREAM, Logic.normalizeServer(Logic.BLOCKSTREAM));
         check("explorer", "https://blockstream.info/address/abc", Logic.explorerUrl(Logic.BLOCKSTREAM, "abc"));

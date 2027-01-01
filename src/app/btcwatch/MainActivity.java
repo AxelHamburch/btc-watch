@@ -58,12 +58,12 @@ public class MainActivity extends Activity {
         title.setTextSize(26);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(getColor(R.color.orange));
-        title.setPadding(dp(4), dp(4), 0, dp(8));
+        title.setPadding(dp(16), dp(4), 0, dp(8));
         TextView version = new TextView(this);
         version.setText(versionName());
         version.setTextSize(16);
         version.setTextColor(getColor(R.color.blue));
-        version.setPadding(0, 0, dp(4), 0);
+        version.setPadding(0, 0, dp(16), 0);
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(title, weight());
@@ -87,10 +87,18 @@ public class MainActivity extends Activity {
             public View getView(int pos, View reuse, ViewGroup parent) {
                 View v = super.getView(pos, reuse, parent);
                 Store.Entry e = getItem(pos);
-                ((TextView) v.findViewById(android.R.id.text1)).setText(new SpannableStringBuilder()
+                SpannableStringBuilder text = new SpannableStringBuilder()
                         .append(e.label, new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        .append("\n")
-                        .append(e.checkedAt == 0 ? "noch nicht abgefragt" : Logic.btc(e.balance)));
+                        .append("\n");
+                if (e.checkedAt == 0) {
+                    text.append("noch nicht abgefragt");
+                } else {
+                    String btc = Logic.btc(e.balance);
+                    int start = Logic.significantStart(btc);
+                    text.append(btc, 0, start).append(btc.substring(start),
+                            new StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                ((TextView) v.findViewById(android.R.id.text1)).setText(text);
                 ((TextView) v.findViewById(android.R.id.text2)).setText(statusLine(e));
                 return v;
             }
